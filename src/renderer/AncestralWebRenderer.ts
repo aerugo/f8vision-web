@@ -52,7 +52,7 @@ export class AncestralWebRenderer {
   // Instanced rendering
   private nodeInstancedMesh: THREE.InstancedMesh | null = null;
   private nodeData: GraphNode[] = [];
-  private nodeUniforms: { uTime: THREE.IUniform; uColorPrimary: THREE.IUniform; uColorSecondary: THREE.IUniform; uGlowIntensity: THREE.IUniform } | null = null;
+  private nodeUniforms: { uTime: THREE.IUniform; uColorPrimary: THREE.IUniform; uColorSecondary: THREE.IUniform; uGlowIntensity: THREE.IUniform; uIsLightTheme: THREE.IUniform } | null = null;
 
   private edgeLines: THREE.Line[] = [];
   private particleSystem: THREE.Points | null = null;
@@ -76,10 +76,10 @@ export class AncestralWebRenderer {
     this.raycaster = new THREE.Raycaster();
     this.mouse = new THREE.Vector2();
 
-    // Scene setup
+    // Scene setup - Deep cosmic indigo for esoteric mandala aesthetic
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x020408);
-    this.scene.fog = new THREE.FogExp2(0x020408, 0.0015);
+    this.scene.background = new THREE.Color(0x0a0612);
+    this.scene.fog = new THREE.FogExp2(0x0a0612, 0.0012);
 
     // Camera
     this.camera = new THREE.PerspectiveCamera(
@@ -116,6 +116,169 @@ export class AncestralWebRenderer {
 
     // Add background atmosphere
     this.createBackgroundParticles();
+
+    // Add sacred geometry mandala grid
+    this.createSacredGeometryGrid();
+  }
+
+  /**
+   * Set theme (light/dark)
+   * Updates scene background, fog, lighting, and material blending for the selected theme
+   */
+  setTheme(theme: 'light' | 'dark'): void {
+    const isLight = theme === 'light';
+
+    if (isLight) {
+      // Light theme - Illuminated manuscript aesthetic
+      // Warm parchment background with rich jewel-tone elements
+      const bgColor = 0xf5f0e6; // Warm parchment/vellum
+      this.scene.background = new THREE.Color(bgColor);
+      this.scene.fog = new THREE.FogExp2(bgColor, 0.0005);
+
+      // Warm, natural lighting like candlelit scriptorium
+      this.scene.traverse((object) => {
+        if (object instanceof THREE.AmbientLight) {
+          object.color.setHex(0xfff8f0); // Warm white
+          object.intensity = 1.4;
+        }
+        if (object instanceof THREE.PointLight) {
+          if (object.position.y > 0) {
+            object.color.setHex(0xffe4b0); // Warm candlelight gold
+            object.intensity = 1.2;
+          } else {
+            object.color.setHex(0xc9a227); // Lustrous gold accent
+            object.intensity = 0.9;
+          }
+        }
+      });
+    } else {
+      // Dark theme - cosmic mystical
+      const bgColor = 0x0a0612; // Deep cosmic indigo
+      this.scene.background = new THREE.Color(bgColor);
+      this.scene.fog = new THREE.FogExp2(bgColor, 0.0012);
+
+      // Update lighting for dark theme
+      this.scene.traverse((object) => {
+        if (object instanceof THREE.AmbientLight) {
+          object.color.setHex(0x1a1025);
+          object.intensity = 0.6;
+        }
+        if (object instanceof THREE.PointLight) {
+          if (object.position.y > 0) {
+            object.color.setHex(0xd4a84b);
+            object.intensity = 0.9;
+          } else {
+            object.color.setHex(0x9966cc);
+            object.intensity = 0.7;
+          }
+        }
+      });
+    }
+
+    // Update node material - medieval manuscript medallions for light theme
+    if (this.nodeInstancedMesh) {
+      const material = this.nodeInstancedMesh.material as THREE.ShaderMaterial;
+      material.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+      material.uniforms.uIsLightTheme.value = isLight ? 1.0 : 0.0;
+      if (isLight) {
+        // Deep lapis lazuli
+        material.uniforms.uColorPrimary.value = new THREE.Color(0x19338c);
+        // Warm gold leaf (less yellow)
+        material.uniforms.uColorSecondary.value = new THREE.Color(0xd9a633);
+        material.uniforms.uGlowIntensity.value = 0.2; // Minimal glow - painted look
+      } else {
+        material.uniforms.uColorPrimary.value = new THREE.Color(this.config.visuals.colorPrimary);
+        material.uniforms.uColorSecondary.value = new THREE.Color(this.config.visuals.colorSecondary);
+        material.uniforms.uGlowIntensity.value = this.config.visuals.glowIntensity;
+      }
+      material.needsUpdate = true;
+    }
+
+    // Update edge line materials - warm gold filigree for light theme
+    for (const line of this.edgeLines) {
+      const material = line.material as THREE.ShaderMaterial;
+      material.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+      material.uniforms.uIsLightTheme.value = isLight ? 1.0 : 0.0;
+      if (isLight) {
+        // Warm gold leaf (less yellow, more metallic)
+        material.uniforms.uColorPrimary.value = new THREE.Color(0xd9a633);
+        // Deep lapis accent
+        material.uniforms.uColorSecondary.value = new THREE.Color(0x19338c);
+        material.uniforms.uEdgeStrength.value = 1.0;
+      } else {
+        material.uniforms.uColorPrimary.value = new THREE.Color(this.config.visuals.colorPrimary);
+        material.uniforms.uColorSecondary.value = new THREE.Color(this.config.visuals.colorSecondary);
+      }
+      material.needsUpdate = true;
+    }
+
+    // Update shared event edges - warm gold leaf arcs
+    for (const line of this.sharedEventEdges) {
+      const material = line.material as THREE.ShaderMaterial;
+      material.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+      if (isLight) {
+        material.uniforms.uColorGold.value = new THREE.Color(0xd9a633); // Warm gold
+      } else {
+        material.uniforms.uColorGold.value = new THREE.Color(1.0, 0.8, 0.3);
+      }
+      material.needsUpdate = true;
+    }
+
+    // Update particle systems - HIDE in light mode for clean parchment
+    if (this.particleSystem) {
+      const material = this.particleSystem.material as THREE.ShaderMaterial;
+      material.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+      if (isLight) {
+        material.uniforms.uSize.value = 0; // Hide particles - clean parchment
+      } else {
+        material.uniforms.uSize.value = 10;
+      }
+      material.needsUpdate = true;
+    }
+
+    // Update background particles - HIDE in light mode
+    if (this.backgroundParticles) {
+      const material = this.backgroundParticles.material as THREE.ShaderMaterial;
+      material.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+      if (isLight) {
+        material.uniforms.uSize.value = 0; // Hide - medieval manuscripts don't have floating dust
+      } else {
+        material.uniforms.uSize.value = 15;
+      }
+      material.needsUpdate = true;
+    }
+
+    // Update firefly system - bezants in light mode, sacred flames in dark mode
+    if (this.fireflySystem) {
+      const material = this.fireflySystem.material as THREE.ShaderMaterial;
+      material.blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+      // Add uIsLightTheme uniform if it doesn't exist
+      if (!material.uniforms.uIsLightTheme) {
+        material.uniforms.uIsLightTheme = { value: 0.0 };
+      }
+      material.uniforms.uIsLightTheme.value = isLight ? 1.0 : 0.0;
+      if (isLight) {
+        material.uniforms.uSize.value = 6; // Small bezants like manuscript decoration
+      } else {
+        material.uniforms.uSize.value = 12;
+      }
+      material.needsUpdate = true;
+    }
+
+    // Update sacred geometry grid - vibrant manuscript colors (ultramarine/malachite)
+    this.scene.traverse((object) => {
+      if (object instanceof THREE.Line && object.material instanceof THREE.LineBasicMaterial) {
+        object.material.blending = THREE.NormalBlending;
+        if (isLight) {
+          object.material.opacity = 0.4; // Prominent like zodiac wheel diagrams
+          object.material.color.setHex(0x2c5a8c); // Deep ultramarine blue - like lapis lazuli ink
+        } else {
+          object.material.opacity = 0.08;
+          object.material.color.setHex(0xd4a84b);
+        }
+        object.material.needsUpdate = true;
+      }
+    });
   }
 
   private setupEventListeners(container: HTMLElement): void {
@@ -161,14 +324,17 @@ export class AncestralWebRenderer {
   }
 
   private setupLighting(): void {
-    const ambient = new THREE.AmbientLight(0x203040, 0.5);
+    // Mystical ambient - deep violet undertone
+    const ambient = new THREE.AmbientLight(0x1a1025, 0.6);
     this.scene.add(ambient);
 
-    const light1 = new THREE.PointLight(0x4080ff, 1, 300);
-    light1.position.set(50, 50, 50);
+    // Sacred gold light from above
+    const light1 = new THREE.PointLight(0xd4a84b, 0.9, 350);
+    light1.position.set(50, 60, 50);
     this.scene.add(light1);
 
-    const light2 = new THREE.PointLight(0x80ffdd, 0.8, 300);
+    // Luminous violet accent light
+    const light2 = new THREE.PointLight(0x9966cc, 0.7, 300);
     light2.position.set(-50, -30, -50);
     this.scene.add(light2);
   }
@@ -192,8 +358,17 @@ export class AncestralWebRenderer {
       phases[i] = Math.random();
       speeds[i] = 0.2 + Math.random() * 0.3;
 
-      const hue = 0.5 + Math.random() * 0.3;
-      const color = new THREE.Color().setHSL(hue, 0.8, 0.6);
+      // Esoteric palette: mix of violet (0.75), gold (0.12), and rose (0.95)
+      const colorChoice = Math.random();
+      let hue: number;
+      if (colorChoice < 0.5) {
+        hue = 0.75 + Math.random() * 0.08; // Violet range
+      } else if (colorChoice < 0.8) {
+        hue = 0.10 + Math.random() * 0.05; // Gold range
+      } else {
+        hue = 0.95 + Math.random() * 0.05; // Rose range
+      }
+      const color = new THREE.Color().setHSL(hue, 0.6, 0.55);
       colors[i * 3] = color.r;
       colors[i * 3 + 1] = color.g;
       colors[i * 3 + 2] = color.b;
@@ -219,6 +394,78 @@ export class AncestralWebRenderer {
 
     this.backgroundParticles = new THREE.Points(geometry, material);
     this.scene.add(this.backgroundParticles);
+  }
+
+  /**
+   * Create sacred geometry mandala grid - concentric rings and radial lines
+   * Inspired by Tibetan mandalas and Hilma af Klint's spiritual diagrams
+   */
+  private createSacredGeometryGrid(): void {
+    const gridGroup = new THREE.Group();
+
+    // Sacred gold color with transparency
+    const gridColor = new THREE.Color(0xd4a84b);
+    const gridMaterial = new THREE.LineBasicMaterial({
+      color: gridColor,
+      transparent: true,
+      opacity: 0.08,
+      blending: THREE.AdditiveBlending,
+    });
+
+    // Concentric circles (generation rings)
+    const ringCount = 8;
+    const ringSpacing = 50; // matches generationSpacing
+
+    for (let i = 1; i <= ringCount; i++) {
+      const radius = i * ringSpacing;
+      const segments = 64 + i * 8; // More segments for outer rings
+      const circleGeometry = new THREE.BufferGeometry();
+      const circlePoints: number[] = [];
+
+      for (let j = 0; j <= segments; j++) {
+        const angle = (j / segments) * Math.PI * 2;
+        circlePoints.push(
+          Math.cos(angle) * radius,
+          0,
+          Math.sin(angle) * radius
+        );
+      }
+
+      circleGeometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(circlePoints, 3)
+      );
+
+      const circle = new THREE.Line(circleGeometry, gridMaterial);
+      gridGroup.add(circle);
+    }
+
+    // Radial lines (12 cardinal directions - like a clock or zodiac)
+    const radialCount = 12;
+    const maxRadius = ringCount * ringSpacing;
+
+    for (let i = 0; i < radialCount; i++) {
+      const angle = (i / radialCount) * Math.PI * 2;
+      const lineGeometry = new THREE.BufferGeometry();
+
+      lineGeometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute([
+          0, 0, 0,
+          Math.cos(angle) * maxRadius,
+          0,
+          Math.sin(angle) * maxRadius,
+        ], 3)
+      );
+
+      const line = new THREE.Line(lineGeometry, gridMaterial);
+      gridGroup.add(line);
+    }
+
+    // Position slightly below the nodes
+    gridGroup.position.y = -5;
+
+    this.scene.add(gridGroup);
   }
 
   /**
@@ -320,6 +567,7 @@ export class AncestralWebRenderer {
       uColorPrimary: { value: primary },
       uColorSecondary: { value: secondary },
       uGlowIntensity: { value: this.config.visuals.glowIntensity },
+      uIsLightTheme: { value: 0 },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -421,6 +669,7 @@ export class AncestralWebRenderer {
           uColorPrimary: { value: primary },
           uColorSecondary: { value: secondary },
           uEdgeStrength: { value: edge.strength },
+          uIsLightTheme: { value: 0 },
         },
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -599,6 +848,7 @@ export class AncestralWebRenderer {
       uniforms: {
         uTime: { value: 0 },
         uSize: { value: 12 },
+        uIsLightTheme: { value: 0.0 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
