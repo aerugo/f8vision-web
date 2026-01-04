@@ -4,10 +4,14 @@ import { BarnesHutTree } from './barnesHut';
 // Threshold for using Barnes-Hut algorithm
 const BARNES_HUT_THRESHOLD = 100;
 
+// Golden angle in radians - creates natural, organic distribution (Hilma af Klint inspired)
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5)); // ~137.5 degrees
+
 /**
- * 3D Force-Directed Layout Algorithm
- * Positions nodes using physics simulation with generation-based layering
+ * 3D Mandala Layout Algorithm
+ * Positions nodes in sacred geometry patterns with concentric generation rings
  * Uses Barnes-Hut approximation for O(n log n) performance on large graphs
+ * Inspired by Hilma af Klint's spiritual diagrams and sacred mandalas
  */
 export class ForceDirectedLayout {
   private config: EngineConfig['layout'];
@@ -47,7 +51,8 @@ export class ForceDirectedLayout {
   }
 
   /**
-   * Initialize node positions based on generation
+   * Initialize node positions in mandala rings (sacred geometry layout)
+   * Uses golden angle for natural, organic distribution
    */
   private initializePositions(nodes: GraphNode[], centeredId: string): void {
     const genGroups = new Map<number, GraphNode[]>();
@@ -61,28 +66,52 @@ export class ForceDirectedLayout {
       genGroups.get(gen)!.push(node);
     }
 
-    // Position each generation in a ring/sphere layer
-    for (const [gen, genNodes] of genGroups) {
-      const radius = Math.abs(gen) * this.config.generationSpacing;
-      const y = gen * this.config.generationSpacing * 0.5;
+    // Sort generations for consistent ordering
+    const sortedGens = Array.from(genGroups.keys()).sort((a, b) => a - b);
+
+    // Global node index for golden angle progression
+    let globalIndex = 0;
+
+    // Position each generation in a concentric mandala ring
+    for (const gen of sortedGens) {
+      const genNodes = genGroups.get(gen)!;
+
+      // Mandala ring radius - grows with absolute generation distance
+      // Generation 0 gets a small radius to avoid all nodes at exact same point
+      const ringRadius = gen === 0
+        ? 15 + genNodes.length * 3  // Small inner ring for gen 0
+        : Math.abs(gen) * this.config.generationSpacing;
+
+      // Subtle Y offset for depth - creates a gentle bowl/dome shape
+      const baseY = gen * 8;
 
       for (let i = 0; i < genNodes.length; i++) {
-        const angle = (i / genNodes.length) * Math.PI * 2;
-        const jitter = (Math.random() - 0.5) * 10;
+        // Golden angle positioning for organic, non-uniform distribution
+        const goldenOffset = gen * Math.PI / 6; // Offset each ring for visual interest
+        const angle = i * GOLDEN_ANGLE + goldenOffset;
+
+        // Slight radius variation based on biography weight (more important = slightly outward)
+        const radiusVariation = genNodes[i].biographyWeight * 5;
+        const nodeRadius = ringRadius + radiusVariation;
+
+        // Add tiny jitter to prevent exact same positions (causes Barnes-Hut issues)
+        const jitter = 0.01;
 
         genNodes[i].position = {
-          x: Math.cos(angle) * (radius + jitter),
-          y: y + (Math.random() - 0.5) * 20,
-          z: Math.sin(angle) * (radius + jitter),
+          x: Math.cos(angle) * nodeRadius + (Math.random() - 0.5) * jitter,
+          y: baseY + (Math.random() - 0.5) * jitter,
+          z: Math.sin(angle) * nodeRadius + (Math.random() - 0.5) * jitter,
         };
         genNodes[i].velocity = { x: 0, y: 0, z: 0 };
+
+        globalIndex++;
       }
     }
 
-    // Center person at origin
+    // Center person at the mandala's heart (origin) with tiny offset
     const centered = nodes.find((n) => n.id === centeredId);
     if (centered) {
-      centered.position = { x: 0, y: 0, z: 0 };
+      centered.position = { x: 0.001, y: 0, z: 0.001 };
     }
   }
 
@@ -235,12 +264,31 @@ export class ForceDirectedLayout {
   }
 
   /**
-   * Keep nodes in their generation layer (Y axis)
+   * Maintain mandala ring structure - keeps nodes in circular formation
    */
   private applyGenerationForce(nodes: GraphNode[]): void {
     for (const node of nodes) {
-      const targetY = node.generation * this.config.generationSpacing * 0.8;
-      node.velocity.y += (targetY - node.position.y) * 0.1;
+      // Target Y based on generation (gentle layering)
+      const targetY = node.generation * 8;
+      node.velocity.y += (targetY - node.position.y) * 0.15;
+
+      // Target radius for mandala ring
+      const targetRadius = Math.abs(node.generation) * this.config.generationSpacing;
+
+      // Current radius from center (XZ plane)
+      const currentRadius = Math.sqrt(
+        node.position.x * node.position.x + node.position.z * node.position.z
+      );
+
+      // Push/pull toward target ring radius (maintains concentric circles)
+      if (currentRadius > 0.1 && node.generation !== 0) {
+        const radiusDiff = targetRadius - currentRadius;
+        const radialForce = radiusDiff * 0.08;
+
+        // Apply radial force in XZ direction
+        node.velocity.x += (node.position.x / currentRadius) * radialForce;
+        node.velocity.z += (node.position.z / currentRadius) * radialForce;
+      }
     }
   }
 
