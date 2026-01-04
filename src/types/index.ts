@@ -131,9 +131,9 @@ export const DEFAULT_CONFIG: EngineConfig = {
     glowIntensity: 1.5,
     particleDensity: 0.3,
     edgeCurvature: 0.3,
-    colorPrimary: '#4080ff',
-    colorSecondary: '#80ffdd',
-    colorAccent: '#ff80c0',
+    colorPrimary: '#9966cc',    // Luminous Violet
+    colorSecondary: '#d4a84b',  // Sacred Gold
+    colorAccent: '#c98b8b',     // Ethereal Rose
   },
   performance: {
     maxNodes: 2000,
