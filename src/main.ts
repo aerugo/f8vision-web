@@ -225,6 +225,42 @@ class AncestralWebApp {
     this.setupPeoplePanel();
     this.setupToastContainer();
     this.setupDragAndDrop();
+    this.setupThemeToggle();
+  }
+
+  private setupThemeToggle(): void {
+    const toggle = document.getElementById('theme-toggle');
+    if (!toggle) return;
+
+    // Load saved theme preference
+    const savedTheme = localStorage.getItem('ancestral-web-theme');
+    if (savedTheme === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+      this.updateRendererTheme('light');
+    }
+
+    toggle.addEventListener('click', () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+
+      if (newTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+
+      // Save preference
+      localStorage.setItem('ancestral-web-theme', newTheme);
+
+      // Update renderer background
+      this.updateRendererTheme(newTheme);
+    });
+  }
+
+  private updateRendererTheme(theme: 'light' | 'dark'): void {
+    if (this.renderer) {
+      this.renderer.setTheme(theme);
+    }
   }
 
   private setupKeyboardControls(): void {
@@ -759,6 +795,12 @@ class AncestralWebApp {
 
       // Focus on centered person
       this.renderer.focusOnNode(this.graph.centeredId);
+
+      // Apply saved theme to renderer
+      const savedTheme = localStorage.getItem('ancestral-web-theme');
+      if (savedTheme === 'light') {
+        this.renderer.setTheme('light');
+      }
 
       // Update UI
       this.updateStats(
